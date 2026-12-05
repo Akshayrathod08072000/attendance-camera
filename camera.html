@@ -23,7 +23,9 @@ async function start(){
  }catch(e){capture.disabled=true;status.textContent='Camera error ('+e.name+'): '+e.message+'. Check browser/site camera permission and ensure this page is HTTPS.';}
 }
 function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;}
-capture.onclick=()=>{if(!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);const dataUrl=canvas.toDataURL('image/jpeg',.88);if(window.opener&&!window.opener.closed){window.opener.postMessage({type:'ATTENDANCE_CAMERA_CAPTURE',target,dataUrl},location.origin);status.textContent='Photo sent back to the attendance form. You may close this window.';capture.disabled=true;stop();}else{status.textContent='Parent attendance page is no longer open. Reopen the camera from attendance.';}};
+capture.onclick=()=>{if(!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);const dataUrl=canvas.toDataURL('image/jpeg',.88);if(window.opener&&!window.opener.closed){window.opener.postMessage({type:'ATTENDANCE_CAMERA_CAPTURE',target,dataUrl},'*');
+status.textContent='Photo sent to the attendance form. Returning…';capture.disabled=true;stop();
+setTimeout(()=>{try{window.close();}catch(e){}},350);}else{status.textContent='Parent attendance page is no longer open. Reopen the camera from attendance.';}};
 document.getElementById('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';start();};
 document.getElementById('cancel').onclick=()=>{stop();window.close();};
 window.addEventListener('pagehide',stop);start();
