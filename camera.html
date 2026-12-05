@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance Camera</title>
+<style>
+body{font:16px Arial,sans-serif;margin:0;padding:16px;background:#f4f6fa;color:#202533}
+main{max-width:640px;margin:auto;background:white;padding:18px;border-radius:14px;box-shadow:0 4px 20px #0001}
+video{width:100%;max-height:65vh;background:#111;border-radius:10px}button{padding:12px 16px;margin:8px 5px 0 0;border:0;border-radius:9px;background:#a90016;color:white;font-weight:bold}
+#status{color:#555;line-height:1.5}canvas{display:none}
+</style></head><body><main><h2>Attendance Photo</h2>
+<video id="video" autoplay playsinline></video><canvas id="canvas"></canvas>
+<p id="status">Requesting camera…</p>
+<button id="capture" disabled>Capture & Return</button><button id="switch">Switch Camera</button><button id="cancel">Close</button>
+</main><script>
+const video=document.getElementById('video'),canvas=document.getElementById('canvas'),status=document.getElementById('status'),capture=document.getElementById('capture');
+const target=new URLSearchParams(location.search).get('target')||'';
+let stream=null, facing='environment';
+async function start(){
+ stop();status.textContent='Requesting camera permission…';
+ try{
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:false});}
+  catch(e){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+  video.srcObject=stream;await video.play();capture.disabled=false;status.textContent='Camera ready. Position subject and capture.';
+ }catch(e){capture.disabled=true;status.textContent='Camera error ('+e.name+'): '+e.message+'. Check browser/site camera permission and ensure this page is HTTPS.';}
+}
+function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;}
+capture.onclick=()=>{if(!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);const dataUrl=canvas.toDataURL('image/jpeg',.88);if(window.opener&&!window.opener.closed){window.opener.postMessage({type:'ATTENDANCE_CAMERA_CAPTURE',target,dataUrl},location.origin);status.textContent='Photo sent back to the attendance form. You may close this window.';capture.disabled=true;stop();}else{status.textContent='Parent attendance page is no longer open. Reopen the camera from attendance.';}};
+document.getElementById('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';start();};
+document.getElementById('cancel').onclick=()=>{stop();window.close();};
+window.addEventListener('pagehide',stop);start();
+</script></body></html>
